@@ -110,8 +110,10 @@ AUTH0_JWKS_URI=https://your-domain.auth0.com/.well-known/jwks.json
 DD_API_KEY=your-datadog-api-key
 DD_SERVICE=thryv-backend
 DD_ENV=development
-CUBE_API_URL=https://your-deployment.cubecloud.dev/cubejs-api/v1
-CUBE_API_TOKEN=your-cube-token
+
+# Cube Cloud Configuration
+CUBE_CLOUD_URL=https://your-deployment.cubecloud.dev
+CUBE_CLOUD_TOKEN=your-cube-api-token
 
 # Security & Performance
 CORS_ORIGIN=http://localhost:3000,http://localhost:3001
@@ -147,6 +149,12 @@ All endpoints require `Authorization: Bearer <jwt-token>` header.
 - `GET /reports/companies` - Company analytics report  
 - `GET /reports/dashboard` - Combined analytics dashboard
 - `GET /reports/health` - Reports service health check
+
+### Cube Cloud Integration
+- `POST /reports/cube/query` - Execute custom Cube Cloud queries
+- `POST /reports/cube/email-metrics` - Get email marketing metrics
+- `GET /reports/cube/health` - Test Cube Cloud connection status
+- `GET /reports/cube/meta` - Retrieve available measures and dimensions
 
 ### Health & Status
 - `GET /` - Basic health check
@@ -208,6 +216,137 @@ docker-compose down -v && docker-compose up --build
 - **DynamoDB Local**: NoSQL database with Admin UI (port 8001)  
 - **Redis**: Caching layer
 - **Health checks**: Automatic service dependency management
+
+## 📊 Cube Cloud Integration
+
+This template includes comprehensive integration with Cube Cloud for advanced analytics and business intelligence.
+
+### Architecture & SOLID Principles
+
+The Cube Cloud integration follows SOLID principles with a clean, maintainable architecture:
+
+```
+src/modules/reports/
+├── dto/cube/                 # Data Transfer Objects (SOLID compliant)
+│   ├── cube.types.ts        # Type definitions and enums
+│   ├── cube-query.dto.ts    # Base query structure
+│   ├── cube-filter.dto.ts   # Filter specifications
+│   ├── cube-time-dimension.dto.ts # Time-based grouping
+│   ├── cube-email-metrics-query.dto.ts # Email metrics queries
+│   ├── cube-data-point.dto.ts # Response data structure
+│   ├── cube-annotation.dto.ts # Metadata structure
+│   ├── cube-response.dto.ts # Complete API response
+│   └── index.ts            # Centralized exports
+├── services/
+│   └── cube-cloud.service.ts # Service layer for Cube Cloud API
+└── reports.controller.ts     # REST endpoints
+```
+
+### Key Features
+
+- **Type-Safe Queries**: Fully typed DTOs with validation using class-validator
+- **Error Handling**: Comprehensive error handling with specific HTTP status codes
+- **Logging**: Detailed logging for debugging and monitoring
+- **Testing**: Unit tests with proper mocking for reliable CI/CD
+- **Health Checks**: Built-in connection testing and service health monitoring
+
+### Configuration
+
+Set these environment variables in your `.env` files:
+
+```bash
+# Cube Cloud Configuration
+CUBE_CLOUD_URL=https://your-deployment.cubecloud.dev
+CUBE_CLOUD_TOKEN=your-cube-api-token
+```
+
+### Usage Examples
+
+#### 1. Basic Query Execution
+
+```typescript
+import { CubeCloudService } from './services/cube-cloud.service';
+import { CubeQueryDto, CubeGranularity } from './dto/cube';
+
+const query: CubeQueryDto = {
+  measures: ['Orders.count', 'Orders.totalAmount'],
+  dimensions: ['Users.city', 'Users.country'],
+  timeDimensions: [{
+    dimension: 'Orders.createdAt',
+    granularity: CubeGranularity.DAY,
+    dateRange: 'last 7 days'
+  }],
+  filters: [{
+    member: 'Orders.status',
+    operator: 'equals',
+    values: ['completed']
+  }],
+  order: [['Orders.createdAt', 'desc']],
+  limit: 100
+};
+
+const result = await cubeCloudService.executeQuery(query);
+```
+
+#### 2. Email Marketing Metrics
+
+```typescript
+import { CubeEmailMetricsQueryDto } from './dto/cube';
+
+const emailQuery: CubeEmailMetricsQueryDto = {
+  measures: ['Emails.sent', 'Emails.opened', 'Emails.clicked'],
+  timeDimensions: [{
+    dimension: 'Emails.createdAt',
+    granularity: CubeGranularity.DAY,
+    dateRange: 'last 30 days'
+  }],
+  filters: [{
+    member: 'Emails.campaign',
+    operator: 'equals',
+    values: ['newsletter']
+  }]
+};
+
+const emailMetrics = await cubeCloudService.executeEmailMetricsQuery(emailQuery);
+```
+
+### REST API Endpoints
+
+All Cube Cloud endpoints require authentication (`Authorization: Bearer <token>`):
+
+- **POST `/reports/cube/query`**: Execute custom Cube queries
+- **POST `/reports/cube/email-metrics`**: Get email marketing analytics
+- **GET `/reports/cube/health`**: Test Cube Cloud connection
+- **GET `/reports/cube/meta`**: Get available measures and dimensions
+
+### Error Handling
+
+The service provides comprehensive error handling:
+
+- **400 Bad Request**: Invalid query structure or parameters
+- **401 Unauthorized**: Invalid or missing Cube Cloud token
+- **500 Internal Server Error**: Cube Cloud service unavailable or configuration issues
+- **503 Service Unavailable**: Cube Cloud temporarily unavailable
+
+### Best Practices
+
+1. **Query Optimization**: Use appropriate limits and filters to avoid large result sets
+2. **Error Recovery**: Implement proper retry logic for transient failures
+3. **Caching**: Consider caching frequent queries to reduce API calls
+4. **Monitoring**: Use the health check endpoint for service monitoring
+5. **Security**: Never expose Cube Cloud tokens in client-side code
+
+### Testing
+
+The integration includes comprehensive unit tests:
+
+```bash
+# Run Cube Cloud service tests
+npm test -- --testPathPattern="cube-cloud.service.spec.ts"
+
+# Run all tests
+npm test
+```
 
 ## ☁️ AWS Lambda Deployment
 

@@ -16,7 +16,7 @@ export class AuthTokenService {
   constructor(private readonly configService: ConfigService) {}
 
   async getAuthToken(getTokenDto?: GetTokenDto): Promise<Auth0TokenResponse> {
-    // Usar credenciales del DTO o variables de entorno como fallback
+    // Use credentials from DTO or environment variables as fallback
     const domain = getTokenDto?.domain || this.configService.get<string>('AUTH0_DOMAIN');
     const clientId = getTokenDto?.clientId || this.configService.get<string>('AUTH0_CLIENT_ID');
     const clientSecret = getTokenDto?.clientSecret || this.configService.get<string>('AUTH0_CLIENT_SECRET');
@@ -26,7 +26,7 @@ export class AuthTokenService {
     if (!domain || !clientId || !clientSecret || !audience) {
       throw new BadRequestException(
         'Credenciales de Auth0 faltantes. Proporciona domain, clientId, clientSecret y audience ' +
-        'en el body de la petición o configúralos en las variables de entorno.'
+        'in the request body or configure them in environment variables.'
       );
     }
 
