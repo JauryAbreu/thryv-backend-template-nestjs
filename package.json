@@ -31,8 +31,7 @@
     "serverless:remove": "serverless remove",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
-    "docker:logs": "docker-compose logs -f",
-    "prepare": "husky install"
+    "docker:logs": "docker-compose logs -f"
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.441.0",
@@ -89,7 +88,6 @@
     "eslint": "^8.50.0",
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
-    "husky": "^8.0.3",
     "jest": "^29.7.0",
     "prettier": "^3.0.3",
     "serverless": "^3.35.2",
