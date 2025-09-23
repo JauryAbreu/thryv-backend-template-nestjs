@@ -3,7 +3,7 @@ name: Deploy
 on: 
   push:   
     branches:  
-    - main   
+      - main   
 
 jobs:  
   deploy_lambda:
@@ -22,14 +22,18 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
           
-      - name: Install dependencies
+      - name: Install production dependencies
         run: |
-          npm ci 
+          npm ci --only=production   # instala solo dependencias de producción
+          
+      - name: Remove unnecessary files
+        run: |
+          rm -rf tests docs *.log *.md   # elimina archivos que no necesitas en Lambda
           
       - name: Create deployment package
         run: |
-          zip -r deploy.zip . -x '*.git*'
+          zip -r deploy.zip . -x '*.git*' '*.github*' 'node_modules/*/.bin/*'
           
       - name: Deploy to AWS Lambda
         run: |
-          aws lambda update-function-code --function-name=thryv-template --zip-file fileb://deploy.zip 
+          aws lambda update-function-code --function-name=thryv-template --zip-file fileb://deploy.zip
