@@ -42,7 +42,7 @@ export class AuthTokenController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Error en las credenciales o configuración'
+    description: 'Error in credentials or configuration'
   })
   @ApiResponse({
     status: 500,
@@ -50,7 +50,7 @@ export class AuthTokenController {
   })
   @ApiBody({
     type: GetTokenDto,
-    description: 'Credenciales de Auth0 (opcional - usa variables de entorno si no se proporcionan)',
+    description: 'Auth0 credentials (optional - uses environment variables if not provided)',
     required: false
   })
   async getToken(@Body() getTokenDto?: GetTokenDto): Promise<Auth0TokenResponse> {

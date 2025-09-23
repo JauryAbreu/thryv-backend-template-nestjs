@@ -13,7 +13,7 @@ export class CustomerService {
 
   async create(createCustomerDto: CreateCustomerDto): Promise<Customer> {
     try {
-      // Verificar si ya existe un customer con esa identificación
+      // Check if a customer with this identification already exists
       const existingCustomer = await this.customerRepository.findOne({
         where: { 
           identification: createCustomerDto.identification,
@@ -127,7 +127,7 @@ export class CustomerService {
     try {
       const customer = await this.findOne(id);
       
-      // Si se está actualizando la identificación, verificar que no exista ya en otro customer
+      // If identification is being updated, verify it doesn't exist in another customer
       if (updateCustomerDto.identification && updateCustomerDto.identification !== customer.identification) {
         const existingCustomer = await this.customerRepository.findOne({
           where: { 

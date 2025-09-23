@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 @Injectable()
 export class AppService {
+  private readonly logger = new Logger(AppService.name);
+  contructor() {}
   getHealth(): { status: string; timestamp: string; service: string } {
     return {
       status: 'ok',
@@ -11,6 +13,7 @@ export class AppService {
   }
 
   getDetailedHealth() {
+    this.logger.log('Checking detailed health status');
     return {
       status: 'ok',
       timestamp: new Date().toISOString(),
@@ -21,7 +24,7 @@ export class AppService {
       memory: process.memoryUsage(),
       databases: {
         postgresql: 'connected', // TODO: Add actual health check
-        dynamodb: 'connected',   // TODO: Add actual health check
+        dynamodb: 'connected', // TODO: Add actual health check
       },
     };
   }

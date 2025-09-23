@@ -41,7 +41,7 @@ export function ApiIdParam(entityName: string = 'Entity') {
   );
 }
 
-// Decorator para endpoints comunes de CRUD con configuración mínima
+// Decorator for common CRUD endpoints with minimal configuration
 export function ApiStandardCrud(entityName: string, entityClass: any, statusEnum?: any) {
   return {
     create: () => applyDecorators(

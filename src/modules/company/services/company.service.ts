@@ -9,7 +9,7 @@ export class CompanyService {
 
   async create(createCompanyDto: CreateCompanyDto): Promise<CompanyEntity> {
     try {
-      // Verificar si ya existe una company con esa identificación
+      // Check if a company with this identification already exists
       const existingCompany = await this.companyRepository.findByIdentification(createCompanyDto.identification);
       
       if (existingCompany) {
@@ -75,7 +75,7 @@ export class CompanyService {
 
   async update(id: string, updateCompanyDto: UpdateCompanyDto): Promise<CompanyEntity> {
     try {
-      // Si se está actualizando la identificación, verificar que no exista ya en otra company
+      // If identification is being updated, verify it doesn't exist in another company
       if (updateCompanyDto.identification) {
         const existingCompany = await this.companyRepository.findByIdentification(updateCompanyDto.identification);
         

@@ -110,8 +110,10 @@ AUTH0_JWKS_URI=https://your-domain.auth0.com/.well-known/jwks.json
 DD_API_KEY=your-datadog-api-key
 DD_SERVICE=thryv-backend
 DD_ENV=development
-CUBE_API_URL=https://your-deployment.cubecloud.dev/cubejs-api/v1
-CUBE_API_TOKEN=your-cube-token
+
+# Cube Cloud Configuration
+CUBE_CLOUD_URL=https://your-deployment.cubecloud.dev
+CUBE_CLOUD_TOKEN=your-cube-api-token
 
 # Security & Performance
 CORS_ORIGIN=http://localhost:3000,http://localhost:3001
@@ -147,6 +149,12 @@ All endpoints require `Authorization: Bearer <jwt-token>` header.
 - `GET /reports/companies` - Company analytics report  
 - `GET /reports/dashboard` - Combined analytics dashboard
 - `GET /reports/health` - Reports service health check
+
+### Cube Cloud Integration
+- `POST /reports/cube/query` - Execute custom Cube Cloud queries
+- `POST /reports/cube/email-metrics` - Get email marketing metrics
+- `GET /reports/cube/health` - Test Cube Cloud connection status
+- `GET /reports/cube/meta` - Retrieve available measures and dimensions
 
 ### Health & Status
 - `GET /` - Basic health check
@@ -208,6 +216,167 @@ docker-compose down -v && docker-compose up --build
 - **DynamoDB Local**: NoSQL database with Admin UI (port 8001)  
 - **Redis**: Caching layer
 - **Health checks**: Automatic service dependency management
+
+## 📊 Cube Cloud Integration
+
+This template includes comprehensive integration with Cube Cloud for advanced analytics and business intelligence.
+
+### Architecture & SOLID Principles
+
+The Cube Cloud integration follows SOLID principles with a clean, maintainable architecture:
+
+```
+src/modules/reports/
+├── dto/cube/                 # Data Transfer Objects (SOLID compliant)
+│   ├── cube.types.ts        # Type definitions and enums
+│   ├── cube-query.dto.ts    # Base query structure
+│   ├── cube-filter.dto.ts   # Filter specifications
+│   ├── cube-time-dimension.dto.ts # Time-based grouping
+│   ├── cube-email-metrics-query.dto.ts # Email metrics queries
+│   ├── cube-data-point.dto.ts # Response data structure
+│   ├── cube-annotation.dto.ts # Metadata structure
+│   ├── cube-response.dto.ts # Complete API response
+│   └── index.ts            # Centralized exports
+├── services/
+│   └── cube-cloud.service.ts # Service layer for Cube Cloud API
+└── reports.controller.ts     # REST endpoints
+```
+
+### Key Features
+
+- **Type-Safe Queries**: Fully typed DTOs with validation using class-validator
+- **Error Handling**: Comprehensive error handling with specific HTTP status codes
+- **Logging**: Detailed logging for debugging and monitoring
+- **Testing**: Unit tests with proper mocking for reliable CI/CD
+- **Health Checks**: Built-in connection testing and service health monitoring
+
+### Configuration
+
+Set these environment variables in your `.env` files:
+
+```bash
+# Cube Cloud Configuration
+CUBE_CLOUD_URL=https://your-deployment.cubecloud.dev
+CUBE_CLOUD_TOKEN=your-cube-api-token
+```
+
+### Usage Examples
+
+#### 1. Basic Query Execution
+
+```typescript
+import { CubeCloudService } from './services/cube-cloud.service';
+import { CubeQueryDto, CubeGranularity } from './dto/cube';
+
+const query: CubeQueryDto = {
+  measures: ['Orders.count', 'Orders.totalAmount'],
+  dimensions: ['Users.city', 'Users.country'],
+  timeDimensions: [{
+    dimension: 'Orders.createdAt',
+    granularity: CubeGranularity.DAY,
+    dateRange: 'last 7 days'
+  }],
+  filters: [{
+    member: 'Orders.status',
+    operator: 'equals',
+    values: ['completed']
+  }],
+  order: [['Orders.createdAt', 'desc']],
+  limit: 100
+};
+
+const result = await cubeCloudService.executeQuery(query);
+```
+
+#### 2. Email Marketing Metrics
+
+```typescript
+import { CubeEmailMetricsQueryDto } from './dto/cube';
+
+const emailQuery: CubeEmailMetricsQueryDto = {
+  measures: ['Emails.sent', 'Emails.opened', 'Emails.clicked'],
+  timeDimensions: [{
+    dimension: 'Emails.createdAt',
+    granularity: CubeGranularity.DAY,
+    dateRange: 'last 30 days'
+  }],
+  filters: [{
+    member: 'Emails.campaign',
+    operator: 'equals',
+    values: ['newsletter']
+  }]
+};
+
+const emailMetrics = await cubeCloudService.executeEmailMetricsQuery(emailQuery);
+```
+
+### REST API Endpoints
+
+All Cube Cloud endpoints require authentication (`Authorization: Bearer <token>`):
+
+- **POST `/reports/cube/query`**: Execute custom Cube queries
+- **POST `/reports/cube/email-metrics`**: Get email marketing analytics
+- **GET `/reports/cube/health`**: Test Cube Cloud connection
+- **GET `/reports/cube/meta`**: Get available measures and dimensions
+
+### Error Handling
+
+The service provides comprehensive error handling:
+
+- **400 Bad Request**: Invalid query structure or parameters
+- **401 Unauthorized**: Invalid or missing Cube Cloud token
+- **500 Internal Server Error**: Cube Cloud service unavailable or configuration issues
+- **503 Service Unavailable**: Cube Cloud temporarily unavailable
+
+### Best Practices
+
+1. **Query Optimization**: Use appropriate limits and filters to avoid large result sets
+2. **Error Recovery**: Implement proper retry logic for transient failures
+3. **Caching**: Consider caching frequent queries to reduce API calls
+4. **Monitoring**: Use the health check endpoint for service monitoring
+5. **Security**: Never expose Cube Cloud tokens in client-side code
+
+### Testing
+
+The integration includes comprehensive unit tests:
+
+```bash
+# Run Cube Cloud service tests
+npm test -- --testPathPattern="cube-cloud.service.spec.ts"
+
+# Run all tests
+npm test
+```
+
+### Viewing Application Logs
+
+To view real-time application logs:
+
+```bash
+# View main application logs
+docker-compose logs -f app
+
+# View logs from all services
+docker-compose logs -f
+
+# View logs from a specific service
+docker-compose logs -f postgres
+docker-compose logs -f dynamodb-local
+
+# View last N logs
+docker-compose logs --tail=100 app
+
+# View logs without real-time following
+docker-compose logs app
+```
+
+The structured JSON logs will appear in readable format and include:
+- **timestamp**: UTC timestamp
+- **level**: Log level (info, error, debug, warn)
+- **message**: Descriptive message
+- **requestId**: Unique request ID
+- **service**: Service name (thryv-backend)
+- **traceId**: Datadog trace ID (if enabled)
 
 ## ☁️ AWS Lambda Deployment
 
@@ -387,229 +556,3 @@ docker/                   # Docker configuration
 └── dynamodb/            # DynamoDB Local data
 
 ```
-
-## 🔄 Development Workflow
-
-### Git Flow
-- **main**: Production-ready code
-- **develop**: Integration branch for features  
-- **feature/***: Feature development branches
-- **hotfix/***: Critical production fixes
-
-### Code Quality Gates
-1. **Pre-commit**: Husky runs linting and formatting
-2. **CI Pipeline**: Automated testing and security scans
-3. **Code Review**: Required for all Pull Requests
-4. **Deployment**: Automatic deployment on branch push
-
-### Branch Protection Rules
-```bash
-# Main branch protection
-- Require PR reviews (2 reviewers)
-- Require status checks (CI pipeline)  
-- Require branches to be up to date
-- Restrict pushes to admins only
-```
-
-## 📈 Performance & Scaling
-
-### Optimization Strategies
-
-- **Database Indexing**: Optimized indexes for query patterns
-- **Connection Pooling**: TypeORM connection management  
-- **Caching Layer**: Redis for frequently accessed data
-- **Compression**: Gzip compression for API responses
-- **Bundle Optimization**: Tree shaking and minification
-
-### Lambda Performance
-- **Cold Start Optimization**: Provisioned concurrency for critical functions
-- **Memory Allocation**: Right-sized memory per function type
-- **VPC Configuration**: Optional VPC for database access
-- **Connection Reuse**: Persistent database connections
-
-### Monitoring & Alerting
-```bash
-# Key metrics to monitor
-- Lambda duration & cold starts
-- Database connection pool usage  
-- API response times (p95, p99)
-- Error rates by endpoint
-- Authentication failure rates
-```
-
-## 🛠️ Migration & Database Management
-
-### TypeORM Migrations
-
-```bash
-# Generate migration from entity changes
-npm run migration:generate -- -n CreateCustomerTable
-
-# Run pending migrations  
-npm run migration:run
-
-# Revert last migration
-npm run migration:revert
-```
-
-### DynamoDB Schema Management
-
-DynamoDB tables are managed via serverless.yml and created automatically during deployment. For local development, tables are created by the seeding script.
-
-### Data Seeding
-
-```bash
-# Seed development data
-npm run seed:dev
-
-# Seed specific environment
-NODE_ENV=staging npm run seed
-```
-
-## 🚨 Troubleshooting
-
-### Common Issues
-
-**1. Database Connection Failures**
-```bash
-# Check database status
-docker-compose ps postgres
-
-# View database logs  
-docker-compose logs postgres
-
-# Reset database
-docker-compose down -v
-docker-compose up postgres
-```
-
-**2. DynamoDB Local Issues**
-```bash
-# Reset DynamoDB Local data
-rm -rf docker/dynamodb/*
-docker-compose restart dynamodb-local
-```
-
-**3. Docker Build Errors**
-```bash
-# If encountering "compression is not a function" error:
-# This is already fixed in the template with proper ES6 imports
-
-# If encountering TypeORM dependency issues:
-# Clean rebuild the Docker container
-docker-compose down
-docker-compose build app --no-cache
-docker-compose up
-
-# If Husky errors during Docker build:
-# The template uses Dockerfile.dev which sets HUSKY=0
-```
-
-**4. PostgreSQL Schema Conflicts**
-```bash
-# If seeing "column contains null values" errors:
-docker exec -it <postgres_container> psql -U postgres -d thryv_db \
-  -c "DROP TABLE IF EXISTS customers CASCADE; DROP TYPE IF EXISTS customers_gender_enum CASCADE;"
-docker-compose restart app
-```
-
-**5. Auth0 JWT Validation Errors**
-```bash
-# Verify Auth0 configuration
-curl https://YOUR_DOMAIN.auth0.com/.well-known/jwks.json
-
-# Check JWT token validity
-# Use jwt.io to decode and verify token
-```
-
-**6. Lambda Deployment Failures**  
-```bash
-# Check AWS credentials
-aws sts get-caller-identity
-
-# Verify serverless configuration
-serverless print --stage development
-
-# Check CloudFormation events
-aws cloudformation describe-stack-events --stack-name thryv-backend-dev
-```
-
-### Debug Mode
-
-Enable debug logging:
-```bash
-LOG_LEVEL=debug npm run start:dev
-```
-
-### Health Checks
-
-Monitor application health:
-```bash  
-# Basic health check
-curl http://localhost:3000/health
-
-# Database connectivity
-curl http://localhost:3000/health | jq '.databases'
-
-# Reports service health  
-curl http://localhost:3000/reports/health
-```
-
-## 🤝 Contributing
-
-### Development Guidelines
-
-1. **Code Style**: Follow ESLint and Prettier configurations
-2. **Testing**: Maintain >80% code coverage  
-3. **Documentation**: Update README for significant changes
-4. **Commit Messages**: Use conventional commit format
-5. **Type Safety**: Leverage TypeScript strict mode
-
-### Pull Request Process
-
-1. Create feature branch from `develop`
-2. Implement changes with tests
-3. Ensure all CI checks pass
-4. Request code review from team members
-5. Merge to `develop` after approval
-
-### Code Review Checklist
-
-- [ ] Code follows established patterns
-- [ ] Tests cover new functionality  
-- [ ] Documentation is updated
-- [ ] No security vulnerabilities introduced
-- [ ] Performance impact considered
-- [ ] Error handling implemented
-
-## 📋 Production Checklist
-
-Before deploying to production:
-
-- [ ] All environment variables configured
-- [ ] Database migrations tested
-- [ ] Security scan passed (Snyk/OWASP)
-- [ ] Load testing completed  
-- [ ] Monitoring dashboards configured
-- [ ] Backup strategy implemented
-- [ ] Disaster recovery plan documented
-- [ ] SSL certificates configured
-- [ ] Domain DNS configured
-- [ ] Rate limiting configured appropriately
-
-## 📝 License
-
-MIT License - see LICENSE file for details.
-
-## 🆘 Support
-
-For issues and questions:
-
-1. Check existing [GitHub Issues](../../issues)
-2. Review troubleshooting section above  
-3. Create new issue with detailed description
-4. Contact: [dev-team@thryv.com](mailto:dev-team@thryv.com)
-
----
-
-**Built with ❤️ by the Thryv Engineering Team**

@@ -7,12 +7,18 @@ import { AppModule } from './app.module';
 import { initializeTracing } from './config/tracing.config';
 import helmet from 'helmet';
 import * as compression from 'compression';
+import {Logger} from 'nestjs-pino'
+import * as dotenv from 'dotenv';
 
 async function bootstrap() {
+  // load .env en process.env
+  dotenv.config();
+
   // Initialize tracing before app creation
   initializeTracing();
 
   const app = await NestFactory.create(AppModule);
+  app.useLogger(app.get(Logger));
 
   // Security middleware
   app.use(helmet());
@@ -50,7 +56,9 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`Application is running on: http://localhost:${port}`);
+
+  const logger = app.get(Logger);
+  logger.log(`Application is running on: http://localhost:${port}`);
 }
 
 bootstrap();
