@@ -209,6 +209,36 @@ docker-compose down -v && docker-compose up --build
 - **Redis**: Caching layer
 - **Health checks**: Automatic service dependency management
 
+### Viewing Application Logs
+
+To view real-time application logs:
+
+```bash
+# View main application logs
+docker-compose logs -f app
+
+# View logs from all services
+docker-compose logs -f
+
+# View logs from a specific service
+docker-compose logs -f postgres
+docker-compose logs -f dynamodb-local
+
+# View last N logs
+docker-compose logs --tail=100 app
+
+# View logs without real-time following
+docker-compose logs app
+```
+
+The structured JSON logs will appear in readable format and include:
+- **timestamp**: UTC timestamp
+- **level**: Log level (info, error, debug, warn)
+- **message**: Descriptive message
+- **requestId**: Unique request ID
+- **service**: Service name (thryv-backend)
+- **traceId**: Datadog trace ID (if enabled)
+
 ## ☁️ AWS Lambda Deployment
 
 ### Deployment Commands
@@ -387,229 +417,3 @@ docker/                   # Docker configuration
 └── dynamodb/            # DynamoDB Local data
 
 ```
-
-## 🔄 Development Workflow
-
-### Git Flow
-- **main**: Production-ready code
-- **develop**: Integration branch for features  
-- **feature/***: Feature development branches
-- **hotfix/***: Critical production fixes
-
-### Code Quality Gates
-1. **Pre-commit**: Husky runs linting and formatting
-2. **CI Pipeline**: Automated testing and security scans
-3. **Code Review**: Required for all Pull Requests
-4. **Deployment**: Automatic deployment on branch push
-
-### Branch Protection Rules
-```bash
-# Main branch protection
-- Require PR reviews (2 reviewers)
-- Require status checks (CI pipeline)  
-- Require branches to be up to date
-- Restrict pushes to admins only
-```
-
-## 📈 Performance & Scaling
-
-### Optimization Strategies
-
-- **Database Indexing**: Optimized indexes for query patterns
-- **Connection Pooling**: TypeORM connection management  
-- **Caching Layer**: Redis for frequently accessed data
-- **Compression**: Gzip compression for API responses
-- **Bundle Optimization**: Tree shaking and minification
-
-### Lambda Performance
-- **Cold Start Optimization**: Provisioned concurrency for critical functions
-- **Memory Allocation**: Right-sized memory per function type
-- **VPC Configuration**: Optional VPC for database access
-- **Connection Reuse**: Persistent database connections
-
-### Monitoring & Alerting
-```bash
-# Key metrics to monitor
-- Lambda duration & cold starts
-- Database connection pool usage  
-- API response times (p95, p99)
-- Error rates by endpoint
-- Authentication failure rates
-```
-
-## 🛠️ Migration & Database Management
-
-### TypeORM Migrations
-
-```bash
-# Generate migration from entity changes
-npm run migration:generate -- -n CreateCustomerTable
-
-# Run pending migrations  
-npm run migration:run
-
-# Revert last migration
-npm run migration:revert
-```
-
-### DynamoDB Schema Management
-
-DynamoDB tables are managed via serverless.yml and created automatically during deployment. For local development, tables are created by the seeding script.
-
-### Data Seeding
-
-```bash
-# Seed development data
-npm run seed:dev
-
-# Seed specific environment
-NODE_ENV=staging npm run seed
-```
-
-## 🚨 Troubleshooting
-
-### Common Issues
-
-**1. Database Connection Failures**
-```bash
-# Check database status
-docker-compose ps postgres
-
-# View database logs  
-docker-compose logs postgres
-
-# Reset database
-docker-compose down -v
-docker-compose up postgres
-```
-
-**2. DynamoDB Local Issues**
-```bash
-# Reset DynamoDB Local data
-rm -rf docker/dynamodb/*
-docker-compose restart dynamodb-local
-```
-
-**3. Docker Build Errors**
-```bash
-# If encountering "compression is not a function" error:
-# This is already fixed in the template with proper ES6 imports
-
-# If encountering TypeORM dependency issues:
-# Clean rebuild the Docker container
-docker-compose down
-docker-compose build app --no-cache
-docker-compose up
-
-# If Husky errors during Docker build:
-# The template uses Dockerfile.dev which sets HUSKY=0
-```
-
-**4. PostgreSQL Schema Conflicts**
-```bash
-# If seeing "column contains null values" errors:
-docker exec -it <postgres_container> psql -U postgres -d thryv_db \
-  -c "DROP TABLE IF EXISTS customers CASCADE; DROP TYPE IF EXISTS customers_gender_enum CASCADE;"
-docker-compose restart app
-```
-
-**5. Auth0 JWT Validation Errors**
-```bash
-# Verify Auth0 configuration
-curl https://YOUR_DOMAIN.auth0.com/.well-known/jwks.json
-
-# Check JWT token validity
-# Use jwt.io to decode and verify token
-```
-
-**6. Lambda Deployment Failures**  
-```bash
-# Check AWS credentials
-aws sts get-caller-identity
-
-# Verify serverless configuration
-serverless print --stage development
-
-# Check CloudFormation events
-aws cloudformation describe-stack-events --stack-name thryv-backend-dev
-```
-
-### Debug Mode
-
-Enable debug logging:
-```bash
-LOG_LEVEL=debug npm run start:dev
-```
-
-### Health Checks
-
-Monitor application health:
-```bash  
-# Basic health check
-curl http://localhost:3000/health
-
-# Database connectivity
-curl http://localhost:3000/health | jq '.databases'
-
-# Reports service health  
-curl http://localhost:3000/reports/health
-```
-
-## 🤝 Contributing
-
-### Development Guidelines
-
-1. **Code Style**: Follow ESLint and Prettier configurations
-2. **Testing**: Maintain >80% code coverage  
-3. **Documentation**: Update README for significant changes
-4. **Commit Messages**: Use conventional commit format
-5. **Type Safety**: Leverage TypeScript strict mode
-
-### Pull Request Process
-
-1. Create feature branch from `develop`
-2. Implement changes with tests
-3. Ensure all CI checks pass
-4. Request code review from team members
-5. Merge to `develop` after approval
-
-### Code Review Checklist
-
-- [ ] Code follows established patterns
-- [ ] Tests cover new functionality  
-- [ ] Documentation is updated
-- [ ] No security vulnerabilities introduced
-- [ ] Performance impact considered
-- [ ] Error handling implemented
-
-## 📋 Production Checklist
-
-Before deploying to production:
-
-- [ ] All environment variables configured
-- [ ] Database migrations tested
-- [ ] Security scan passed (Snyk/OWASP)
-- [ ] Load testing completed  
-- [ ] Monitoring dashboards configured
-- [ ] Backup strategy implemented
-- [ ] Disaster recovery plan documented
-- [ ] SSL certificates configured
-- [ ] Domain DNS configured
-- [ ] Rate limiting configured appropriately
-
-## 📝 License
-
-MIT License - see LICENSE file for details.
-
-## 🆘 Support
-
-For issues and questions:
-
-1. Check existing [GitHub Issues](../../issues)
-2. Review troubleshooting section above  
-3. Create new issue with detailed description
-4. Contact: [dev-team@thryv.com](mailto:dev-team@thryv.com)
-
----
-
-**Built with ❤️ by the Thryv Engineering Team**
