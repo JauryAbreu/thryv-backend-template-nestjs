@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -11,9 +11,16 @@ import { AuthTokenModule } from './modules/auth-token/auth-token.module';
 import { DatabaseConfig } from './config/database.config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import {LoggerModule} from 'nestjs-pino';
+import { RequestTrackingMiddleware} from './common/middlewares/correlation-id.middleware';
+import {loggerConfig} from './config/logger.config';
+
 
 @Module({
   imports: [
+    // Logger configuration
+    LoggerModule.forRoot(loggerConfig),
+
     // Environment configuration
     ConfigModule.forRoot({
       isGlobal: true,
@@ -42,4 +49,8 @@ import { AppService } from './app.service';
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestTrackingMiddleware).forRoutes('*');
+  }
+}
